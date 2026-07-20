@@ -1,0 +1,80 @@
+name: Deploy production
+
+on:
+  workflow_run:
+    workflows:
+      - Validate site
+    types:
+      - completed
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: giorgiy-shepov-production
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      DEPLOY_HOST: ${{ secrets.SHEPOV_VPS_HOST }}
+      DEPLOY_USER: ${{ secrets.SHEPOV_VPS_USER }}
+      DEPLOY_PORT: ${{ secrets.SHEPOV_VPS_PORT }}
+      DEPLOY_PATH: ${{ secrets.SHEPOV_VPS_PATH }}
+      PUBLIC_URL: https://giorgiy-shepov.com
+    steps:
+      - name: Check out validated source
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+
+      - name: Validate deployment configuration
+        env:
+          SSH_KEY: ${{ secrets.SHEPOV_VPS_SSH_KEY }}
+          KNOWN_HOSTS: ${{ secrets.SHEPOV_VPS_KNOWN_HOSTS }}
+        run: |
+          test -n "$DEPLOY_HOST"
+          test -n "$DEPLOY_USER"
+          test -n "$DEPLOY_PORT"
+          test -n "$DEPLOY_PATH"
+          test -n "$SSH_KEY"
+          test -n "$KNOWN_HOSTS"
+          case "$DEPLOY_PATH" in
+            /srv/*|/var/www/*) ;;
+            *) echo "SHEPOV_VPS_PATH must be below /srv or /var/www"; exit 1 ;;
+          esac
+
+      - name: Package site
+        run: |
+          test -f index.html
+          test -f styles.css
+          stage="$(mktemp -d)"
+          cp index.html styles.css favicon.svg robots.txt sitemap.xml "$stage/"
+          printf '{"commit":"%s","deployedAt":"%s"}\n' "$GITHUB_SHA" "$(date -u +%FT%TZ)" > "$stage/site-release.json"
+          tar -C "$stage" -czf /tmp/giorgiy-shepov.tgz .
+
+      - name: Configure SSH
+        env:
+          SSH_KEY: ${{ secrets.SHEPOV_VPS_SSH_KEY }}
+          KNOWN_HOSTS: ${{ secrets.SHEPOV_VPS_KNOWN_HOSTS }}
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/known_hosts ~/.ssh/deploy_key
+
+      - name: Upload and activate
+        run: |
+          scp -P "$DEPLOY_PORT" -i ~/.ssh/deploy_key /tmp/giorgiy-shepov.tgz "$DEPLOY_USER@$DEPLOY_HOST:/tmp/giorgiy-shepov.tgz"
+          ssh -p "$DEPLOY_PORT" -i ~/.ssh/deploy_key "$DEPLOY_USER@$DEPLOY_HOST" \
+            "set -eu; test -d '$DEPLOY_PATH'; tar -xzf /tmp/giorgiy-shepov.tgz -C '$DEPLOY_PATH'; rm -f /tmp/giorgiy-shepov.tgz"
+
+      - name: Verify production
+        run: |
+          curl --fail --silent --show-error --retry 5 --retry-delay 3 "$PUBLIC_URL/site-release.json"
