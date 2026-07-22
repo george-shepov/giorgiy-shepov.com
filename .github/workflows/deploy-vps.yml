@@ -3,7 +3,7 @@ name: Deploy production
 on:
   workflow_run:
     workflows:
-      - Validate site
+      - Validate career site
     types:
       - completed
     branches:
@@ -27,12 +27,13 @@ jobs:
       DEPLOY_USER: ${{ secrets.SHEPOV_VPS_USER }}
       DEPLOY_PORT: ${{ secrets.SHEPOV_VPS_PORT }}
       DEPLOY_PATH: ${{ secrets.SHEPOV_VPS_PATH }}
+      DEPLOY_SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
       PUBLIC_URL: https://giorgiy-shepov.com
     steps:
       - name: Check out validated source
         uses: actions/checkout@v4
         with:
-          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+          ref: ${{ env.DEPLOY_SHA }}
 
       - name: Validate deployment configuration
         env:
@@ -56,7 +57,7 @@ jobs:
           test -f styles.css
           stage="$(mktemp -d)"
           cp index.html styles.css favicon.svg robots.txt sitemap.xml "$stage/"
-          printf '{"commit":"%s","deployedAt":"%s"}\n' "$GITHUB_SHA" "$(date -u +%FT%TZ)" > "$stage/site-release.json"
+          printf '{"commit":"%s","deployedAt":"%s"}\n' "$DEPLOY_SHA" "$(date -u +%FT%TZ)" > "$stage/site-release.json"
           tar -C "$stage" -czf /tmp/giorgiy-shepov.tgz .
 
       - name: Configure SSH
