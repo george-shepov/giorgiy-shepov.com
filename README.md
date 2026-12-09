@@ -1,15 +1,16 @@
-# Giorgiy-Shepov.com
+# Giorgiy-Shepov.com alias
 
-Career-focused website for Giorgiy Shepov.
+Legacy career-site alias for Giorgiy Shepov. The canonical full résumé is at
+[`giorgiy.org`](https://giorgiy.org); this hostname permanently redirects there.
 
 This repository is intentionally separate from
 [`george-shepov/giorgiy.org`](https://github.com/george-shepov/giorgiy.org):
 
-- **Giorgiy-Shepov.com** serves recruiters, hiring managers, and engineering opportunities.
-- **Giorgiy.org** presents LODEX Software, products, reusable components, services, and case studies.
+- **Giorgiy.org** serves recruiters, hiring managers, and engineering opportunities.
+- **Portfolio.giorgiy.org** presents LODEX Software, products, reusable components, services, and case studies.
 
-The sites share a visual language and cross-link to each other, but they do not
-publish duplicate homepages.
+This domain remains as a redirect alias with its own release manifest and
+rollback symlink.
 
 ## Technology
 
