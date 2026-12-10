@@ -27,5 +27,4 @@ Then open `http://localhost:8080`.
 
 ## Deployment
 
-The files can be served directly by Nginx, GitHub Pages, Netlify, or any static
-host. DNS and production deployment are managed separately from this repository.
+Production deployment uses [`deploy-giorgiy-static.yml` in `george-shepov/deploy`](https://github.com/george-shepov/deploy/blob/main/.github/workflows/deploy-giorgiy-static.yml): select site `alias` and provide this repository's immutable source SHA. The central workflow uses the deploy repo's VPS secrets and writes an independent release under `/srv/www/giorgiy-shepov.com`. Dispatch it with a previous immutable SHA to roll back. The shared-edge workflow verifies the public redirect and release identity.
