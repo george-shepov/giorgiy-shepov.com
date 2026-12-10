@@ -18,6 +18,6 @@ jobs:
           test -s index.html
           test -s styles.css
           test -s favicon.svg
-          grep -q 'rel="canonical" href="https://giorgiy-shepov.com/"' index.html
-          grep -q 'https://giorgiy.org/' index.html
+          grep -q 'rel="canonical" href="https://giorgiy.org/"' index.html
+          grep -q 'https://portfolio.giorgiy.org/' index.html
           grep -q '@media' styles.css
